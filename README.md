@@ -1,3 +1,5 @@
+Try me @ : https://miw4n.github.io/Magic-the-gathering-helper/
+
 # Compteur de tour Magic / Magic Turn & Priority Counter
 
 Application web autonome (HTML/CSS/JS) pour suivre les tours, la priorité, les étapes et les points de vie à **Magic: The Gathering** (2 à 4 joueurs), hébergeable directement sur **GitHub Pages**.
