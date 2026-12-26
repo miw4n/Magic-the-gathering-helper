@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compteur de tour Magic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:system-ui,sans-serif;background:#0d0b10;color:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+[hidden]{display:none!important}
+h1,.name{font-family:Cinzel,Georgia,serif;letter-spacing:.02em}
+#menu{min-height:100%;display:flex;flex-direction:column;justify-content:safe center;gap:12px;padding:20px;max-width:560px;margin:0 auto;text-align:center}
+#menu h1{color:#ffd96a;font-size:26px}
+.mode-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode-btn{padding:14px;border:2px solid #c9a227;border-radius:14px;background:#1b1523;font-weight:800;font-size:18px}
+.mode-btn[aria-pressed="true"]{background:#ffd96a;color:#1a1205;border-color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{padding:12px;border:2px solid #c9a227;border-radius:12px;background:#16121c;font-weight:800}
+.seg button[aria-pressed="true"]{border-color:#00d9ff;box-shadow:0 0 10px #00d9ff55}
+.panel{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #c9a22766;border-radius:14px;background:#16111c;text-align:left}
+.panel input,.panel select{padding:10px 12px;border-radius:10px;border:1px solid #c9a227;background:#efe2bd;color:#2a1d0c}
+.primary{padding:16px;border:2px solid #ffd96a;border-radius:14px;background:#2a200d;color:#ffd96a;font-size:18px;font-weight:800}
+.secondary{padding:12px;border:1px solid #c9a227;border-radius:12px;background:none;font-weight:700}
+.status{font-size:13px;color:#d8cbb0;min-height:18px}
+#pick{display:flex;flex-direction:column;gap:8px}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border:2px solid #c9a227;border-radius:12px;background:var(--pat),var(--on);color:var(--onfg)}
+.line input[type="file"]{width:100%;font-size:13px}
+.th-W{--on:#f3e8c4;--off:#4a432c;--onfg:#2a2208;--pat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='48'><path d='M0 48V24Q0 4 20 0Q40 4 40 24V48' fill='none' stroke='%23a8862c' stroke-opacity='0.35' stroke-width='2'/></svg>")}
+.th-U{--on:#1565a8;--off:#0c2a45;--onfg:#fff;--pat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='24'><path d='M0 12Q10 0 20 12T40 12' fill='none' stroke='%23bfe6ff' stroke-opacity='0.25' stroke-width='2'/></svg>")}
+.th-B{--on:#453650;--off:#17111c;--onfg:#fff;--pat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><path d='M0 40L20 20L14 8M20 20L34 26L40 0' fill='none' stroke='%23c9a8e0' stroke-opacity='0.22' stroke-width='2'/></svg>")}
+.th-R{--on:#b8321c;--off:#431209;--onfg:#fff;--pat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='34'><path d='M0 30L10 8L16 22L26 0L40 30' fill='none' stroke='%23ffb45c' stroke-opacity='0.28' stroke-width='2'/></svg>")}
+.th-G{--on:#246b3a;--off:#0e2b18;--onfg:#fff;--pat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><path d='M5 35Q5 5 35 5Q35 35 5 35L25 15' fill='none' stroke='%23c4f0a8' stroke-opacity='0.22' stroke-width='2'/></svg>")}
+.th-C{--on:#b9bec6;--off:#383d45;--onfg:#14171c;--pat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><path d='M20 0L40 20L20 40L0 20ZM20 0V40' fill='none' stroke='%23556070' stroke-opacity='0.3' stroke-width='2'/></svg>")}
+
+/* Mode table local */
+#game{height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto 1fr;gap:4px;padding:4px}
+.z{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:6px;border:3px solid #c9a227;border-radius:16px;background:var(--pat),var(--off);box-shadow:inset 0 0 0 3px #0d0b10,inset 0 0 40px #0009;color:#fff;min-height:0;min-width:0}
+.z.turn{background:var(--pat),var(--on);color:var(--onfg);border-color:#ffd96a;box-shadow:inset 0 0 0 3px #0d0b10,inset 0 0 28px #ffd96a99}
+.z.top{transform:rotate(180deg)}
+.z.wide{grid-column:1/3}
+.z.photo{background:linear-gradient(#000a,#000a),var(--img) center/cover;color:#fff}
+.z.photo.turn{background:linear-gradient(#0003,#0003),var(--img) center/cover;color:#fff}
+.in{display:contents}
+#game.tri{display:block;position:relative;padding:0}
+.tri .z{transform:none;position:absolute;inset:0;border:0;border-radius:0;padding:0}
+.tri .z:nth-of-type(1){clip-path:polygon(0 83.33%,50% 50%,100% 83.33%,100% 100%,0 100%)}
+.tri .z:nth-of-type(2){clip-path:polygon(0 0,49.6% 0,49.6% 50%,0 83%)}
+.tri .z:nth-of-type(3){clip-path:polygon(50.4% 0,100% 0,100% 83%,50.4% 50%)}
+.tri .in{display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:absolute;width:min(290px,37vh);height:185px}
+.tri .z:nth-of-type(1) .in{left:50%;bottom:6px;transform:translateX(-50%)}
+.tri .z:nth-of-type(2) .in{left:25%;top:29%;transform:translate(-50%,-50%) rotate(90deg)}
+.tri .z:nth-of-type(3) .in{left:75%;top:29%;transform:translate(-50%,-50%) rotate(-90deg)}
+.tri main{position:absolute;left:50%;top:61%;transform:translate(-50%,-50%);width:min(320px,90%);z-index:1}
+.go{white-space:pre-line;width:min(96px,14vh);aspect-ratio:1;border-radius:50%;border:3px double currentColor;background:#ffffff1a;font-weight:800;font-size:15px}
+.go:disabled{visibility:hidden}
+.turn .go{background:var(--onfg);color:var(--on)}
+.go.react{background:#00d9ff;color:#04222b;border-color:#fff;box-shadow:0 0 0 6px #00d9ff55,0 0 24px #00d9ff;animation:p 1s infinite alternate}
+@keyframes p{to{box-shadow:0 0 0 12px #00d9ff22,0 0 40px #00d9ff}}
+.hp{display:flex;gap:4px;align-items:center;justify-content:center;width:100%}
+.hp button{flex:1;max-width:52px;min-height:40px;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:8px;background:color-mix(in srgb,currentColor 16%,transparent);font-weight:700}
+.hp output{min-width:54px;text-align:center;font:800 36px Cinzel,Georgia,serif}
+.act{border:1px solid currentColor;background:none;border-radius:8px;padding:6px 10px;font-size:13px}
+main{grid-column:1/3;grid-row:2;background:#efe2bd;color:#2a1d0c;border:3px solid #c9a227;border-radius:10px;text-align:center;padding:6px;box-shadow:0 2px 12px #000a}
+main h1{font-size:19px}
+main p{font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+.row button{border:1px solid #2a1d0c;background:none;border-radius:8px;padding:6px 10px;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(6,28px);gap:2px}
+.steps button{height:28px;padding:3px;border:1px solid transparent;border-radius:6px;background:#0006;color:#fff}
+.steps button.now{background:#fff;color:#111a22}
+.steps button.aim{border-color:#00d9ff;box-shadow:0 0 6px #00d9ff;background:#00475a}
+.steps svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tri .steps{grid-template-columns:repeat(12,22px);gap:1px}
+.tri .steps button{height:24px;padding:2px}
+
+/* Mode en ligne (1 téléphone par joueur) */
+#online{min-height:100%;display:flex;flex-direction:column;gap:12px;padding:14px;max-width:640px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#1b1523;border:1px solid #c9a227;border-radius:12px;padding:10px 12px}
+.others{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.mini{padding:10px;border-radius:12px;border:2px solid #c9a227;background:var(--pat),var(--off);color:#fff}
+.mini.turn{background:var(--pat),var(--on);color:var(--onfg);border-color:#ffd96a}
+.mini.dc{opacity:.55;border-style:dashed}
+.pause-banner{padding:14px;border-radius:14px;background:#3a1d0b;border:2px solid #ffd96a;text-align:center;display:flex;flex-direction:column;gap:8px}
+.admin-box{padding:12px;border-radius:12px;background:#16111c;border:1px solid #00d9ff88;display:flex;flex-direction:column;gap:8px}
+.admin-grid{display:flex;flex-wrap:wrap;gap:6px}
+.admin-grid button{padding:8px 10px;border-radius:8px;border:1px solid #c9a227;background:#241c30;font-size:13px}
+.theme-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#16111c;border:1px solid #c9a22766;border-radius:12px;padding:10px}
+.theme-bar select,.theme-bar input[type="file"]{font-size:13px}
+.theme-bar select{padding:6px 10px;border-radius:8px;border:1px solid #c9a227;background:#efe2bd;color:#2a1d0c}
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>Compteur de tour Magic</h1>
+
+  <div class="mode-row" role="group" aria-label="Mode de jeu">
+    <button type="button" class="mode-btn" id="modeLocal" aria-pressed="true">Local (Table)</button>
+    <button type="button" class="mode-btn" id="modeOnline" aria-pressed="false">Online (PeerJS)</button>
+  </div>
+
+  <p>Nombre de joueurs</p>
+  <div class="seg" id="playersSeg">
+    <button type="button" data-n="2" aria-pressed="true">2 joueurs</button>
+    <button type="button" data-n="3" aria-pressed="false">3 joueurs</button>
+    <button type="button" data-n="4" aria-pressed="false">4 joueurs</button>
+  </div>
+
+  <label for="dur">Temps par joueur et par étape : <b id="durv">Infini</b></label>
+  <input id="dur" type="range" min="0" max="11" value="11" style="width:100%;min-height:36px">
+
+  <div id="localPanel" class="panel">
+    <div id="pick"></div>
+    <button type="button" class="primary" id="goLocal">Commencer la partie (Local)</button>
+    <button type="button" class="secondary" id="backLocal" hidden>Reprendre la partie locale</button>
+  </div>
+
+  <div id="onlinePanel" class="panel" hidden>
+    <label for="myOnlineTheme">Mon thème (local si image perso)</label>
+    <select id="myOnlineTheme"></select>
+    <input id="myOnlineFile" type="file" accept="image/*" hidden>
+    <label for="roomInput">Code du salon (vide = créer en tant qu’Admin J1)</label>
+    <input id="roomInput" type="text" placeholder="ex. mtg-4f9a" autocomplete="off">
+    <div class="mode-row">
+      <button type="button" class="primary" id="hostBtn">Créer (Admin J1)</button>
+      <button type="button" class="secondary" id="joinBtn">Rejoindre</button>
+    </div>
+    <div class="status" id="netStatus"></div>
+  </div>
+</div>
+
+<div id="game" hidden></div>
+
+<div id="online" hidden>
+  <div class="bar">
+    <div>
+      <strong id="roomLabel">Salon : —</strong>
+      <div class="status" id="roleLabel"></div>
+    </div>
+    <div class="row">
+      <button type="button" id="copyCode">Copier code</button>
+      <button type="button" id="leaveOnline">Quitter</button>
+    </div>
+  </div>
+
+  <div class="theme-bar">
+    <label for="inGameTheme">Mon thème :</label>
+    <select id="inGameTheme"></select>
+    <input id="inGameFile" type="file" accept="image/*" hidden>
+  </div>
+
+  <div class="pause-banner" id="pauseBanner" hidden>
+    <strong id="pauseText">Partie en pause</strong>
+    <div class="row" id="adminPauseActions" hidden>
+      <button type="button" id="resumeForceBtn">Reprendre quand même</button>
+      <button type="button" id="passStuckBtn">Forcer le passage</button>
+    </div>
+  </div>
+
+  <main aria-live="polite" style="grid-column:auto;grid-row:auto">
+    <h1 id="oStep"></h1>
+    <p id="oInfo"></p>
+    <div class="row">
+      <button type="button" id="oSkip">Pas d’attaque</button>
+      <button type="button" id="oUndo">Annuler</button>
+    </div>
+  </main>
+
+  <section id="myZone" class="z"></section>
+  <section id="othersZone" class="others"></section>
+
+  <section id="adminBox" class="admin-box" hidden>
+    <strong>Panneau Admin (J1)</strong>
+    <div class="admin-grid">
+      <button type="button" id="admPauseToggle">Pause / Reprise</button>
+      <button type="button" id="admNextStep">Étape suivante</button>
+      <button type="button" id="admHpMinus">-5 PV actif</button>
+      <button type="button" id="admHpPlus">+5 PV actif</button>
+    </div>
+    <div class="admin-grid" id="admSeats"></div>
+  </section>
+</div>
+
+<script>
+const S = [
+  ["Dégagement","Le joueur actif dégage ses cartes.",1],
+  ["Entretien","Effets « à l’entretien »."],
+  ["Pioche","1 carte (en duel, pas au tout premier tour)."],
+  ["Principale 1","Terrain, créatures, rituels, équiper."],
+  ["Début du combat","Dernier moment avant d’attaquer."],
+  ["Attaquants","Déclarez les attaquants."],
+  ["Bloqueurs","Les attaqués annoncent leurs blocs."],
+  ["Blessures","Initiative d’abord, s’il y en a."],
+  ["Fin du combat","Rarement utile."],
+  ["Principale 2","Comme la principale 1."],
+  ["Étape de fin","Effets « à l’étape de fin »."],
+  ["Nettoyage","Défaussez jusqu’à 7 cartes.",1]
+];
+const TH = {W:"Blanc",U:"Bleu",B:"Noir",R:"Rouge",G:"Vert",C:"Incolore"};
+const THEME_KEYS = Object.keys(TH);
+const th = ["R","U","G","B"];
+const POS = {
+  2:[["3","1/3","wide"],["1","1/3","top wide"]],
+  3:[["3","1/3","wide"],["1","1","top"],["1","2","top"]],
+  4:[["3","1",""],["1","1","top"],["1","2","top"],["3","2",""]]
+};
+const IC = [
+  "M20 12a8 8 0 1 1-3-6M17 2v5h-5","M6 3h12M6 21h12M8 3c0 6 8 12 8 18M16 3c0 6-8 12-8 18",
+  "M6 3h12v18H6zM12 8v8M8 12h8","M3 21V7h3v3h3V7h6v3h3V7h3v14zM12 13v5",
+  "M5 22V3M5 4h14l-4 5 4 5H5","M20 3l-1 5-9 9-3-3 9-9zM5 12l7 7M7 17l-4 4",
+  "M12 3l8 3c0 8-3 12-8 15-5-3-8-7-8-15z","M12 2l2 6 6-3-3 6 5 3-6 2 2 6-6-4-6 4 2-6-6-2 5-3-3-6 6 3z",
+  "M5 22V3M5 4q4-3 7 0t7 0v9q-4 3-7 0t-7 0","M3 21V7h3v3h3V7h6v3h3V7h3v14zM10 13v5M14 13v5",
+  "M20 14A9 9 0 1 1 10 3a7 7 0 0 0 10 11z","M19 3l-8 9M8 11l6 5-4 6-7-5zM7 15l-2 3M10 17l-2 3"
+];
+const DUR = [20,30,45,60,90,120,180,240,300,420,600,0];
+const $ = id => document.getElementById(id);
+const fmt = t => Math.floor(t/60) + ":" + String(t%60).padStart(2,"0");
+const randomTheme = () => THEME_KEYS[Math.floor(Math.random() * THEME_KEYS.length)];
+
+let mode = "local", count = 2, T = 0;
+const img = [], custom = [];
+
+function fillThemeSelect(sel, includeCustom) {
+  sel.innerHTML = "";
+  for (const k of THEME_KEYS) sel.append(new Option(TH[k], k));
+  if (includeCustom) sel.append(new Option("Image personnalisée (locale)", "X"));
+}
+
+function setMode(m) {
+  mode = m;
+  $("modeLocal").setAttribute("aria-pressed", m === "local");
+  $("modeOnline").setAttribute("aria-pressed", m === "online");
+  $("localPanel").hidden = m !== "local";
+  $("onlinePanel").hidden = m !== "online";
+}
+$("modeLocal").onclick = () => setMode("local");
+$("modeOnline").onclick = () => setMode("online");
+
+function pick(n) {
+  count = n;
+  document.querySelectorAll("#playersSeg button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === n));
+  $("pick").innerHTML = "";
+  for (let j = 0; j < n; j++) {
+    const d = document.createElement("div"), sel = document.createElement("select");
+    d.className = "line th-" + th[j];
+    d.innerHTML = "<b>J" + (j+1) + "</b>";
+    fillThemeSelect(sel, true);
+    sel.value = custom[j] ? "X" : th[j];
+    const file = document.createElement("input");
+    file.type = "file"; file.accept = "image/*";
+    file.onchange = () => { const r = new FileReader(); r.onload = () => { img[j] = r.result; }; if (file.files[0]) r.readAsDataURL(file.files[0]); };
+    file.hidden = !custom[j];
+    sel.onchange = () => {
+      custom[j] = sel.value === "X";
+      file.hidden = !custom[j];
+      if (custom[j]) file.click();
+      else { th[j] = sel.value; d.className = "line th-" + th[j]; }
+    };
+    d.append(sel, file);
+    $("pick").append(d);
+  }
+}
+document.querySelectorAll("#playersSeg button").forEach(b => b.onclick = () => pick(+b.dataset.n));
+pick(2);
+
+$("dur").oninput = () => {
+  T = DUR[$("dur").value];
+  $("durv").textContent = T ? fmt(T) : "Infini";
+};
+
+/* --- MODE LOCAL --- */
+let N, s, h, hp, Z, off, pref, timer, key = null;
+const alive = () => hp.filter(v => v > 0).length;
+function after(i) { for (let k = 1; k <= N; k++) { const j = (i+k)%N; if (hp[j] > 0) return j; } return i; }
+function next() { s.i++; if (s.i === S.length) { s.i = 0; s.a = after(s.a); off.fill(false); } s.p = s.a; s.n = 0; }
+function pass(j) { if (S[s.i][2]) { next(); return; } s.n++; if (s.n >= alive()) next(); else s.p = after(j); }
+function nextStop(j) { if (off[j] || pref[j].has(s.i)) return null; const l = [...pref[j]].filter(i => i > s.i); return l.length ? Math.min(...l) : null; }
+function go(f) { h.push({...s}); f(); key = null; drawLocal(); }
+
+function startLocal(n) {
+  N = n; s = {i:0,a:0,p:0,n:0}; h = []; hp = Array(n).fill(20); off = Array(n).fill(false);
+  pref = Array.from({length:n}, () => new Set());
+  clearTimeout(timer);
+  const g = $("game");
+  g.classList.toggle("tri", n === 3);
+  g.innerHTML = '<main aria-live="polite"><h1 id="step"></h1><p id="info"></p><div class="row"><button id="skip">Pas d’attaque</button><button id="undo">Annuler</button><button id="home">Menu</button></div></main>';
+  Z = POS[n].map(([row,col,cls], j) => {
+    const z = document.createElement("section");
+    z.className = "z th-" + th[j] + " " + cls;
+    z.style.cssText = "grid-row:" + row + ";grid-column:" + col;
+    z.innerHTML = '<div class="in"><div class="name"></div><button class="go"></button><button class="act">Je joue un sort</button><div class="steps"></div><div class="hp"><button>−5</button><button>−1</button><output>20</output><button>+1</button><button>+5</button></div></div>';
+    z.querySelector(".go").onclick = () => go(() => pass(j));
+    S.forEach(([name,,solo], i) => {
+      const b = document.createElement("button"); b.disabled = !!solo; b.title = name;
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + IC[i] + '"/></svg>';
+      b.onclick = () => { pref[j].has(i) ? pref[j].delete(i) : pref[j].add(i); off[j] = false; drawLocal(); };
+      z.querySelector(".steps").append(b);
+    });
+    z.querySelector(".act").onclick = () => { off.fill(true); go(() => { s.n = 0; }); };
+    z.querySelectorAll(".hp button").forEach(b => b.onclick = () => {
+      hp[j] += Number(b.textContent.replace("−","-"));
+      z.querySelector("output").value = hp[j];
+      if (hp[j] <= 0) { s.n = 0; if (s.a === j) { s.a = after(j); s.i = 0; s.p = s.a; } else if (s.p === j) s.p = after(j); }
+      drawLocal();
+    });
+    if (custom[j] && img[j]) { z.classList.add("photo"); z.style.setProperty("--img","url(" + img[j] + ")"); }
+    g.append(z); return z;
+  });
+  $("skip").onclick = () => go(() => { s.i = 9; s.p = s.a; s.n = 0; });
+  $("undo").onclick = () => { if (h.length) { s = h.pop(); off.fill(true); drawLocal(); } };
+  $("home").onclick = () => { off.fill(true); clearTimeout(timer); $("game").hidden = true; $("menu").hidden = false; $("backLocal").hidden = false; };
+  drawLocal(); showLocal();
+}
+function showLocal() { $("menu").hidden = true; $("game").hidden = false; key = null; }
+function drawLocal() {
+  const [t,d,solo] = S[s.i];
+  $("step").textContent = (s.i+1) + ". " + t;
+  $("info").textContent = "Tour de J" + (s.a+1) + ". " + d;
+  $("skip").hidden = !(s.i === 4 || s.i === 5);
+  $("undo").disabled = !h.length;
+  const m = document.querySelector("#game main"), r = (N===2?[0,180]:N===3?[0,90,-90]:[0,180,180,0])[s.a];
+  m.style.transform = (N===3?"translate(-50%,-50%) ":"") + "rotate(" + r + "deg)";
+  Z.forEach((z,j) => {
+    const mine = s.p===j && hp[j]>0, turn = s.a===j, b = z.querySelector(".go");
+    z.classList.toggle("turn", turn);
+    z.querySelector(".name").textContent = "J" + (j+1) + (hp[j]<=0?" : éliminé":turn?" : TON TOUR":"");
+    b.disabled = !mine; b.classList.toggle("react", mine && !turn); b.textContent = solo ? "Fait" : "Je passe";
+    z.querySelector(".act").disabled = !mine || !!solo;
+    z.querySelector("output").value = hp[j];
+    const bar = z.querySelector(".steps"); bar.style.display = turn ? "none" : "";
+    [...bar.children].forEach((x,i) => { x.classList.toggle("now", i===s.i); x.classList.toggle("aim", pref[j].has(i)); });
+    const k = nextStop(j);
+    if (!turn && k !== null) z.querySelector(".name").textContent = "J" + (j+1) + " : passe auto. → " + S[k][0];
+  });
+  clearTimeout(timer);
+  const p = s.p;
+  if (p !== s.a && !solo && nextStop(p) !== null && !$("game").hidden) timer = setTimeout(() => go(() => pass(p)), 300);
+}
+$("goLocal").onclick = () => startLocal(count);
+$("backLocal").onclick = showLocal;
+
+/* --- MODE ONLINE (PEERJS + ADMIN + PAUSE AUTO + THÈMES SANS IMAGE RÉSEAU) --- */
+let peer = null, isHost = false, mySeat = 0, roomCode = "", myToken = "";
+let conns = [], hostConn = null, seatTokens = [], seatConnected = [], seatPublicThemes = [];
+let netState = null, rev = 0, hostRemainingMs = 0, hostLastTick = Date.now();
+let myChoiceTheme = "R", myLocalPhoto = "";
+
+function makeCode() { return "mtg-" + Math.random().toString(36).slice(2, 6); }
+function getToken() {
+  let t = sessionStorage.getItem("mtg_tok");
+  if (!t) { t = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem("mtg_tok", t); }
+  return t;
+}
+function loadMyLocalPhoto(tok) {
+  try { return localStorage.getItem("mtg_img_" + tok) || ""; } catch { return ""; }
+}
+function saveMyLocalPhoto(tok, dataUrl) {
+  try { if (dataUrl) localStorage.setItem("mtg_img_" + tok, dataUrl); } catch {}
+}
+
+fillThemeSelect($("myOnlineTheme"), true);
+fillThemeSelect($("inGameTheme"), true);
+$("myOnlineTheme").value = myChoiceTheme;
+$("inGameTheme").value = myChoiceTheme;
+
+function bindThemePicker(sel, fileEl) {
+  sel.onchange = () => {
+    myChoiceTheme = sel.value;
+    $("myOnlineTheme").value = myChoiceTheme;
+    $("inGameTheme").value = myChoiceTheme;
+    fileEl.hidden = myChoiceTheme !== "X";
+    if (myChoiceTheme === "X") fileEl.click();
+    sendThemeChoice();
+    renderOnline();
+  };
+  fileEl.onchange = () => {
+    const f = fileEl.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      myLocalPhoto = r.result;
+      saveMyLocalPhoto(myToken || getToken(), myLocalPhoto);
+      renderOnline();
+    };
+    r.readAsDataURL(f);
+  };
+}
+bindThemePicker($("myOnlineTheme"), $("myOnlineFile"));
+bindThemePicker($("inGameTheme"), $("inGameFile"));
+
+function resolvePublicTheme(choice) {
+  if (choice && TH[choice]) return choice;
+  return randomTheme();
+}
+
+function sendThemeChoice() {
+  if (!peer || peer.destroyed) return;
+  const payload = { type: "THEME", choice: myChoiceTheme };
+  if (isHost) {
+    seatPublicThemes[0] = resolvePublicTheme(myChoiceTheme);
+    broadcast(snapshotHost());
+  } else if (hostConn && hostConn.open) {
+    hostConn.send(JSON.stringify(payload));
+  }
+}
+
+function snapshotHost() {
+  return {
+    type: "STATE", rev: ++rev, N, count, dur: T,
+    s: {...s}, hp: [...hp], off: [...off],
+    themes: seatPublicThemes.slice(0, N),
+    paused: netState?.paused || false,
+    pauseReason: netState?.pauseReason || "",
+    disconnected: seatConnected.map((c, i) => i === 0 ? false : !c),
+    remainingMs: T ? Math.max(0, hostRemainingMs) : 0
+  };
+}
+
+function broadcast(msg) {
+  const payload = JSON.stringify(msg);
+  conns.forEach(c => { if (c && c.open) c.send(payload); });
+  if (msg.type === "STATE") applyNetState(msg);
+}
+
+function pauseGame(reason) {
+  clearTimeout(timer);
+  if (!netState) netState = {};
+  netState.paused = true;
+  netState.pauseReason = reason;
+  broadcast(snapshotHost());
+}
+
+function hostStart(n) {
+  isHost = true; mySeat = 0; N = n;
+  s = {i:0,a:0,p:0,n:0}; h = []; hp = Array(n).fill(20); off = Array(n).fill(false);
+  pref = Array.from({length:n}, () => new Set());
+  seatTokens = Array(n).fill(null);
+  seatConnected = Array(n).fill(false);
+  seatConnected[0] = true;
+  hostRemainingMs = T * 1000;
+  hostLastTick = Date.now();
+  netState = { paused: false, pauseReason: "" };
+  roomCode = ($("roomInput").value.trim() || makeCode()).toLowerCase();
+  myToken = getToken();
+  myLocalPhoto = loadMyLocalPhoto(myToken);
+  seatTokens[0] = myToken;
+  seatPublicThemes = Array.from({length:n}, (_, i) => i === 0 ? resolvePublicTheme(myChoiceTheme) : th[i] || randomTheme());
+
+  peer = new Peer(roomCode);
+  peer.on("open", () => {
+    $("netStatus").textContent = "Salon créé : " + roomCode;
+    enterOnlineUI();
+    broadcast(snapshotHost());
+  });
+  peer.on("error", err => { $("netStatus").textContent = "Erreur PeerJS : " + err.type; });
+  peer.on("connection", conn => {
+    conns.push(conn);
+    conn.on("data", raw => {
+      const msg = typeof raw === "string" ? JSON.parse(raw) : raw;
+      handleHostMsg(conn, msg);
+    });
+    const onDrop = () => {
+      const idx = conns.indexOf(conn);
+      if (idx !== -1) conns.splice(idx, 1);
+      if (conn._seat != null) {
+        seatConnected[conn._seat] = false;
+        pauseGame("Déconnexion de J" + (conn._seat + 1) + " — en attente de reconnexion…");
+      }
+    };
+    conn.on("close", onDrop);
+    conn.on("error", onDrop);
+  });
+}
+
+function handleHostMsg(conn, msg) {
+  if (msg.type === "HELLO") {
+    let seat = seatTokens.findIndex(t => t && t === msg.token);
+    if (seat === -1) {
+      seat = seatTokens.findIndex((t, i) => i > 0 && !t);
+      if (seat === -1) { conn.send(JSON.stringify({type:"FULL"})); return; }
+      seatTokens[seat] = msg.token;
+    }
+    conn._seat = seat;
+    seatConnected[seat] = true;
+    if (msg.themeChoice) seatPublicThemes[seat] = resolvePublicTheme(msg.themeChoice);
+    conn.send(JSON.stringify({type:"WELCOME", seat}));
+    if (seatConnected.slice(1, N).every(Boolean) && netState?.pauseReason?.includes("Déconnexion")) {
+      netState.paused = false; netState.pauseReason = ""; hostLastTick = Date.now();
+    }
+    broadcast(snapshotHost());
+    return;
+  }
+  const seat = conn._seat;
+  if (seat == null) return;
+  if (msg.type === "THEME") {
+    seatPublicThemes[seat] = resolvePublicTheme(msg.choice);
+    broadcast(snapshotHost());
+    return;
+  }
+  if (msg.type === "PAUSE" && seat === 0) {
+    netState.paused = !!msg.value;
+    netState.pauseReason = netState.paused ? "Pause activée par l’Admin (J1)" : "";
+    hostLastTick = Date.now();
+    broadcast(snapshotHost());
+    return;
+  }
+  if (msg.type === "FORCE_PASS" && seat === 0) {
+    h.push({...s}); pass(s.p); hostRemainingMs = T * 1000; hostLastTick = Date.now();
+    broadcast(snapshotHost()); return;
+  }
+  if (msg.type === "NEXT_STEP" && seat === 0) {
+    h.push({...s}); next(); hostRemainingMs = T * 1000; hostLastTick = Date.now();
+    broadcast(snapshotHost()); return;
+  }
+  if (msg.type === "ADM_HP" && seat === 0) {
+    hp[msg.seat] = (hp[msg.seat] ?? 20) + msg.delta;
+    broadcast(snapshotHost()); return;
+  }
+  if (msg.type === "RELEASE_SEAT" && seat === 0 && msg.seat > 0) {
+    seatTokens[msg.seat] = null; seatConnected[msg.seat] = false;
+    broadcast(snapshotHost()); return;
+  }
+  if (netState?.paused) return;
+
+  if (msg.type === "PASS" && s.p === seat) {
+    h.push({...s}); pass(seat); hostRemainingMs = T * 1000; hostLastTick = Date.now(); broadcast(snapshotHost());
+  } else if (msg.type === "ACT" && s.p === seat && !S[s.i][2]) {
+    off.fill(true); h.push({...s}); s.n = 0; broadcast(snapshotHost());
+  } else if (msg.type === "HP") {
+    hp[seat] += msg.delta;
+    if (hp[seat] <= 0) { s.n = 0; if (s.a === seat) { s.a = after(seat); s.i = 0; s.p = s.a; } else if (s.p === seat) s.p = after(seat); }
+    broadcast(snapshotHost());
+  } else if (msg.type === "SKIP" && s.a === seat && (s.i === 4 || s.i === 5)) {
+    h.push({...s}); s.i = 9; s.p = s.a; s.n = 0; broadcast(snapshotHost());
+  } else if (msg.type === "UNDO" && h.length) {
+    s = h.pop(); off.fill(true); broadcast(snapshotHost());
+  }
+}
+
+function joinRoom() {
+  const code = $("roomInput").value.trim().toLowerCase();
+  if (!code) { $("netStatus").textContent = "Entre un code de salon."; return; }
+  isHost = false; roomCode = code; myToken = getToken();
+  myLocalPhoto = loadMyLocalPhoto(myToken);
+  peer = new Peer();
+  peer.on("open", () => {
+    hostConn = peer.connect(code, { reliable: true });
+    hostConn.on("open", () => {
+      hostConn.send(JSON.stringify({type:"HELLO", token:myToken, themeChoice:myChoiceTheme}));
+      enterOnlineUI();
+    });
+    hostConn.on("data", raw => {
+      const msg = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (msg.type === "WELCOME") mySeat = msg.seat;
+      if (msg.type === "FULL") $("netStatus").textContent = "Salon complet.";
+      if (msg.type === "STATE") applyNetState(msg);
+    });
+    const onLost = () => {
+      if (netState) { netState.paused = true; netState.pauseReason = "Connexion perdue avec l’Admin — reconnexion…"; renderOnline(); }
+      setTimeout(() => { if (!isHost && roomCode && peer && !peer.destroyed) joinRoom(); }, 2000);
+    };
+    hostConn.on("close", onLost);
+    hostConn.on("error", onLost);
+  });
+  peer.on("error", err => { $("netStatus").textContent = "Erreur : " + err.type; });
+}
+
+function sendToHost(msg) {
+  if (isHost) { handleHostMsg({_seat:0}, msg); return; }
+  if (hostConn && hostConn.open) hostConn.send(JSON.stringify(msg));
+}
+
+function applyNetState(st) {
+  if (st.rev && st.rev < rev && !isHost) return;
+  rev = st.rev || rev;
+  netState = st;
+  renderOnline();
+}
+
+function enterOnlineUI() {
+  $("menu").hidden = true;
+  $("game").hidden = true;
+  $("online").hidden = false;
+  $("roomLabel").textContent = "Salon : " + roomCode;
+  $("adminBox").hidden = !isHost;
+  $("adminPauseActions").hidden = !isHost;
+  $("inGameTheme").value = myChoiceTheme;
+  $("inGameFile").hidden = myChoiceTheme !== "X";
+}
+
+function renderOnline() {
+  if (!netState) return;
+  const st = netState, [t,d,solo] = S[st.s.i];
+  $("roleLabel").textContent = (isHost ? "Admin (J1)" : "Joueur J" + (mySeat+1)) + (st.dur ? " • Chrono " + fmt(Math.ceil(st.remainingMs/1000)) : "");
+  $("oStep").textContent = (st.s.i+1) + ". " + t;
+  $("oInfo").textContent = "Tour de J" + (st.s.a+1) + ". " + d;
+  $("oSkip").hidden = !(st.s.i === 4 || st.s.i === 5);
+  $("oSkip").disabled = st.paused || st.s.a !== mySeat;
+  $("oUndo").disabled = st.paused;
+
+  $("pauseBanner").hidden = !st.paused;
+  if (st.paused) $("pauseText").textContent = st.pauseReason || "Partie en pause";
+
+  const publicTheme = st.themes?.[mySeat] || "R";
+  const useLocalPhoto = myChoiceTheme === "X" && !!myLocalPhoto;
+  const mine = !st.paused && st.s.p === mySeat && st.hp[mySeat] > 0;
+  const turn = st.s.a === mySeat;
+  const mz = $("myZone");
+  mz.className = "z th-" + publicTheme + (turn ? " turn" : "") + (useLocalPhoto ? " photo" : "");
+  if (useLocalPhoto) mz.style.setProperty("--img", "url(" + myLocalPhoto + ")");
+  else mz.style.removeProperty("--img");
+
+  mz.innerHTML = '<div class="name">J' + (mySeat+1) + (turn ? " : TON TOUR" : "") + '</div>' +
+    '<button class="go ' + (mine && !turn ? "react" : "") + '" ' + (!mine ? "disabled" : "") + '>' + (solo ? "Fait" : "Je passe") + '</button>' +
+    '<button class="act" ' + (!mine || !!solo ? "disabled" : "") + '>Je joue un sort</button>' +
+    '<div class="hp"><button id="hm5">−5</button><button id="hm1">−1</button><output>' + st.hp[mySeat] + '</output><button id="hp1">+1</button><button id="hp5">+5</button></div>';
+  mz.querySelector(".go").onclick = () => sendToHost({type:"PASS"});
+  mz.querySelector(".act").onclick = () => sendToHost({type:"ACT"});
+  mz.querySelector("#hm5").onclick = () => sendToHost({type:"HP",delta:-5});
+  mz.querySelector("#hm1").onclick = () => sendToHost({type:"HP",delta:-1});
+  mz.querySelector("#hp1").onclick = () => sendToHost({type:"HP",delta:1});
+  mz.querySelector("#hp5").onclick = () => sendToHost({type:"HP",delta:5});
+
+  const oz = $("othersZone"); oz.innerHTML = "";
+  for (let j = 0; j < st.N; j++) {
+    if (j === mySeat) continue;
+    const card = document.createElement("div");
+    const dc = st.disconnected?.[j];
+    const cardTheme = st.themes?.[j] || "C";
+    card.className = "mini th-" + cardTheme + (st.s.a === j ? " turn" : "") + (dc ? " dc" : "");
+    card.innerHTML = '<strong>J' + (j+1) + (j===0?" (Admin)":"") + '</strong><div>PV : ' + st.hp[j] + '</div><small>' + (dc ? "Déconnecté" : st.s.p === j ? "Priorité" : "En ligne") + '</small>';
+    oz.append(card);
+  }
+
+  if (isHost) {
+    const as = $("admSeats"); as.innerHTML = "";
+    for (let j = 1; j < st.N; j++) {
+      const b = document.createElement("button");
+      b.textContent = "Libérer siège J" + (j+1);
+      b.onclick = () => sendToHost({type:"RELEASE_SEAT", seat:j});
+      as.append(b);
+    }
+  }
+}
+
+setInterval(() => {
+  if (!isHost || !netState || netState.paused || !T) return;
+  const now = Date.now();
+  hostRemainingMs -= now - hostLastTick;
+  hostLastTick = now;
+  if (hostRemainingMs <= 0) {
+    h.push({...s}); pass(s.p); hostRemainingMs = T * 1000;
+  }
+  broadcast(snapshotHost());
+}, 1000);
+
+$("hostBtn").onclick = () => hostStart(count);
+$("joinBtn").onclick = joinRoom;
+$("copyCode").onclick = () => navigator.clipboard?.writeText(roomCode);
+$("leaveOnline").onclick = () => { roomCode = ""; peer?.destroy(); $("online").hidden = true; $("menu").hidden = false; };
+$("oSkip").onclick = () => sendToHost({type:"SKIP"});
+$("oUndo").onclick = () => sendToHost({type:"UNDO"});
+$("admPauseToggle").onclick = () => sendToHost({type:"PAUSE", value:!netState?.paused});
+$("resumeForceBtn").onclick = () => sendToHost({type:"PAUSE", value:false});
+$("passStuckBtn").onclick = () => sendToHost({type:"FORCE_PASS"});
+$("admNextStep").onclick = () => sendToHost({type:"NEXT_STEP"});
+$("admHpMinus").onclick = () => sendToHost({type:"ADM_HP", seat:netState.s.a, delta:-5});
+$("admHpPlus").onclick = () => sendToHost({type:"ADM_HP", seat:netState.s.a, delta:5});
+</script>
+</body>
+</html>
