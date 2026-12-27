@@ -91,6 +91,19 @@ main{background:#efe2bd;color:#2a1d0c;border:3px solid #c9a227;box-shadow:0 2px 
 .tri .steps{grid-template-columns:repeat(12,22px);gap:1px}
 .tri .steps button{height:24px;padding:2px}
 .tri .go{width:64px}
+#info{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin-top:4px;font-size:14px;font-weight:600}
+#info svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip{display:flex;align-items:center;gap:2px;padding:2px 7px;border-radius:99px;background:var(--on);color:var(--onfg)}
+#info .chip svg{width:14px;height:14px}
+.chip.last{outline:3px solid #00d9ff}
+#help{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:5;width:40px;height:40px;border-radius:50%;border:2px solid #c9a227;background:#efe2bd;color:#2a1d0c;font-weight:800;font-size:20px}
+#rules{position:fixed;inset:0;z-index:20;background:#efe2bd;color:#2a1d0c;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.bar{display:flex;gap:8px}
+#q{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:2px solid #c9a227;background:#fff;color:#2a1d0c}
+#close{border:2px solid #2a1d0c;border-radius:8px;background:none;padding:0 12px}
+#list{overflow:auto;display:flex;flex-direction:column;gap:6px}
+#list article{background:#fff;border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.35}
+#list h2{font-size:16px}
 </style>
 </head>
 <body>
@@ -105,6 +118,8 @@ main{background:#efe2bd;color:#2a1d0c;border:3px solid #c9a227;box-shadow:0 2px 
 <button id="back" hidden>Reprendre la partie</button>
 </div>
 <div id="game" hidden></div>
+<button id="help" aria-label="Règles">?</button>
+<div id="rules" hidden role="dialog" aria-label="Règles"><div class="bar"><input id="q" type="search" placeholder="Ex. : bloqueurs, mort, équiper" aria-label="Chercher une règle"><button id="close">Fermer</button></div><div id="list"></div></div>
 <script>
 // [nom, aide, personne ne reçoit la priorité]
 const S=[["Dégagement","Le joueur actif dégage ses cartes.",1],["Entretien","Effets « à l’entretien »."],["Pioche","1 carte (en duel, pas au tout premier tour)."],["Principale 1","Terrain, créatures, rituels, équiper."],["Début du combat","Dernier moment avant d’attaquer."],["Attaquants","Déclarez les attaquants."],["Bloqueurs","Les attaqués annoncent leurs blocs."],["Blessures","Initiative d’abord, s’il y en a."],["Fin du combat","Rarement utile."],["Principale 2","Comme la principale 1."],["Étape de fin","Effets « à l’étape de fin »."],["Nettoyage","Défaussez jusqu’à 7 cartes.",1]];
@@ -117,10 +132,13 @@ let N,s,h,hp,Z,off,pref,timer;
 const IC=["M20 12a8 8 0 1 1-3-6M17 2v5h-5","M6 3h12M6 21h12M8 3c0 6 8 12 8 18M16 3c0 6-8 12-8 18","M6 3h12v18H6zM12 8v8M8 12h8","M3 21V7h3v3h3V7h6v3h3V7h3v14zM12 13v5","M5 22V3M5 4h14l-4 5 4 5H5","M20 3l-1 5-9 9-3-3 9-9zM5 12l7 7M7 17l-4 4","M12 3l8 3c0 8-3 12-8 15-5-3-8-7-8-15z","M12 2l2 6 6-3-3 6 5 3-6 2 2 6-6-4-6 4 2-6-6-2 5-3-3-6 6 3z","M5 22V3M5 4q4-3 7 0t7 0v9q-4 3-7 0t-7 0","M3 21V7h3v3h3V7h6v3h3V7h3v14zM10 13v5M14 13v5","M20 14A9 9 0 1 1 10 3a7 7 0 0 0 10 11z","M19 3l-8 9M8 11l6 5-4 6-7-5zM7 15l-2 3M10 17l-2 3"];
 // prochain arrêt à atteindre, ou null s’il faut jouer à la main
 function nextStop(j){if(off[j]||pref[j].has(s.i))return null;const l=[...pref[j]].filter(i=>i>s.i);return l.length?Math.min(...l):null}
-function pass(j){if(S[s.i][2]){next();return}s.n++;if(s.n>=alive())next();else s.p=after(j)}
+const SH=["Dégage tes cartes","Effets d’entretien","Pioche 1 carte","Terrain et sorts","Avant l’attaque","Choisis tes attaquants","Choix des bloqueurs","Dégâts","Fin du combat","Terrain et sorts","Effets de fin","7 cartes max"];
+function pass(j){if(S[s.i][2]){next();return}s.n++;if(s.n<alive())s.p=after(j);
+  else if(s.k){s.k--;s.w=s.w.slice(0,-1);s.n=0;s.p=s.a} // le dessus de la pile se résout, on reste dans l’étape
+  else next()}
 const alive=()=>hp.filter(v=>v>0).length;
 function after(i){for(let k=1;k<=N;k++){const j=(i+k)%N;if(hp[j]>0)return j}return i}
-function next(){s.i++;if(s.i==S.length){s.i=0;s.a=after(s.a);off.fill(false)}s.p=s.a;s.n=0}
+function next(){s.i++;if(s.i==S.length){s.i=0;s.a=after(s.a);off.fill(false)}s.p=s.a;s.n=0;s.k=0;s.w=[]}
 function go(f){h.push({...s});f();key=null;draw()}
 // minuteur : 0 = infini (inactif)
 const DUR=[20,30,45,60,90,120,180,240,300,420,600,0],fmt=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
@@ -129,6 +147,7 @@ $("dur").oninput=()=>{T=DUR[$("dur").value];$("durv").textContent=T?fmt(T):"Infi
 function tick(){
   if(!s||$("game").hidden){key=null;return}
   if(!T)return;
+  if(!$("rules").hidden){end+=200;return} // minuteur en pause pendant la lecture
   const k=s.p+","+s.i;
   if(k!==key){key=k;end=Date.now()+T*1000}
   const left=Math.ceil((end-Date.now())/1000),p=s.p;
@@ -137,14 +156,14 @@ function tick(){
 }
 setInterval(tick,200);
 function start(n){
-  N=n;s={i:0,a:0,p:0,n:0};h=[];hp=Array(n).fill(20);off=Array(n).fill(false);pref=Array.from({length:n},()=>new Set());clearTimeout(timer);
+  N=n;s={i:0,a:0,p:0,n:0,k:0,w:[]};h=[];hp=Array(n).fill(20);off=Array(n).fill(false);pref=Array.from({length:n},()=>new Set());clearTimeout(timer);
   const g=$("game");
   g.classList.toggle("tri",n==3);
   g.innerHTML='<main aria-live="polite"><h1 id="step"></h1><p id="info"></p><div class="row"><button id="skip">Pas d’attaque</button><button id="undo">Annuler</button><button id="home">Menu</button></div></main>';
   Z=POS[n].map(([row,col,cls],j)=>{
     const z=document.createElement("section");
     z.className="z th-"+th[j]+" "+cls;z.style.cssText="grid-row:"+row+";grid-column:"+col;
-    z.innerHTML='<div class="in"><div class="name"></div><button class="go"></button><button class="act">Je joue un sort</button><div class="steps"></div><div class="hp"><button>−5</button><button>−1</button><output aria-label="Points de vie">20</output><button>+1</button><button>+5</button></div></div>';
+    z.innerHTML='<div class="in"><div class="name"></div><button class="go"></button><button class="act">Sort / capacité</button><div class="steps"></div><div class="hp"><button>−5</button><button>−1</button><output aria-label="Points de vie">20</output><button>+1</button><button>+5</button></div></div>';
     z.querySelector(".go").onclick=()=>{go(()=>pass(j))};
     S.forEach(([name,,solo],i)=>{
       const b=document.createElement("button");b.disabled=!!solo;b.setAttribute("aria-label","M’arrêter à : "+name);b.title=name;
@@ -154,17 +173,17 @@ function start(n){
       z.querySelector(".steps").append(b);
     });
     // après une action, tout le monde doit repasser
-    z.querySelector(".act").onclick=()=>{off.fill(true);go(()=>{s.n=0})};
+    z.querySelector(".act").onclick=()=>{off.fill(true);go(()=>{s.n=0;s.k++;s.w=[...s.w,j]})};
     z.querySelectorAll(".hp button").forEach(b=>b.onclick=()=>{
       hp[j]+=Number(b.textContent.replace("−","-"));
       z.querySelector("output").value=hp[j];
-      if(hp[j]<=0){s.n=0;if(s.a==j){s.a=after(j);s.i=0;s.p=s.a}else if(s.p==j)s.p=after(j)}
+      if(hp[j]<=0){s.n=0;if(s.a==j){s.a=after(j);s.i=0;s.p=s.a;s.k=0;s.w=[]}else if(s.p==j)s.p=after(j)}
       draw();
     });
     if(custom[j]&&img[j]){z.classList.add("photo");z.style.setProperty("--img","url("+img[j]+")")}
     g.append(z);return z;
   });
-  $("skip").onclick=()=>go(()=>{s.i=9;s.p=s.a;s.n=0});
+  $("skip").onclick=()=>go(()=>{s.i=9;s.p=s.a;s.n=0;s.k=0;s.w=[]});
   $("undo").onclick=()=>{if(h.length){s=h.pop();off.fill(true);draw()}};
   $("home").onclick=()=>{off.fill(true);clearTimeout(timer);$("game").hidden=true;$("menu").hidden=false;$("back").hidden=false};
   draw();show();
@@ -173,7 +192,11 @@ function show(){$("menu").hidden=true;$("game").hidden=false;key=null;tick()}
 function draw(){
   const [t,d,solo]=S[s.i];
   $("step").textContent=(s.i+1)+". "+t;
-  $("info").textContent="Tour de J"+(s.a+1)+". "+d;
+  const icon=p=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg>';
+  // pile : une pastille par sort ou capacité, le dernier (entouré) se résout d’abord
+  $("info").innerHTML=s.k
+    ?"Pile "+s.w.map((j,i)=>'<span class="chip th-'+th[j]+(i==s.k-1?" last":"")+'">'+icon("M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z")+"J"+(j+1)+"</span>").join("➜")+"<b style='width:100%'>J"+(s.w[s.k-1]+1)+" se résout en premier</b>"
+    :icon(IC[s.i])+"<span>J"+(s.a+1)+" · "+SH[s.i]+"</span>";
   $("skip").hidden=!(s.i==4||s.i==5);
   $("undo").disabled=!h.length;
   // le bandeau des étapes se tourne vers le joueur dont c’est le tour
@@ -218,6 +241,60 @@ function pick(n){
 document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>pick(+b.dataset.n));
 $("go").onclick=()=>start(count);
 $("back").onclick=show;
+// [situation, réponse, mots-clés]
+const R=[
+["Qui peut jouer pendant mon tour ?","Tous : éphémères, flash et capacités activées, à tour de rôle quand ils ont la priorité.","priorité instant adversaire"],
+["Quand lancer créature, rituel, artefact, enchantement, planeswalker ?","Pendant votre phase principale, pile vide (sauf flash).","principale sort"],
+["Jouer un terrain","1 par tour, pendant votre phase principale, pile vide. On ne peut pas y répondre.","mana"],
+["Payer un sort","Engagez des terrains pour produire le mana demandé, en haut à droite de la carte. Le mana inutilisé disparaît à la fin de l’étape.","coût réserve couleur"],
+["Répondre à un sort : la pile","Le dernier lancé se résout en premier. Il faut que tous passent pour chaque résolution.","réponse instant capacité"],
+["La cible a disparu","Un sort dont toutes les cibles sont devenues illégales ne fait rien et va au cimetière.","mort créature échec"],
+["Contrecarrer un sort","En réponse, tant que le sort visé est sur la pile.","contresort annuler"],
+["Puis-je attaquer ?","La créature doit être dégagée et sous votre contrôle depuis le début de votre tour, sauf célérité.","mal invocation attaquant"],
+["Bloquer","Créature dégagée, un seul attaquant chacune. Plusieurs peuvent bloquer le même. Bloquer n’engage pas.","bloqueur défense"],
+["Plusieurs bloqueurs : les blessures","Tous frappent en même temps. L’attaquant répartit ses blessures comme il veut.","ordre dégâts combat"],
+["Après les blocs, avant les dégâts","Éphémères, flash et capacités activées. Ni rituel, ni équiper, ni planeswalker.","combat instant"],
+["Quand une créature meurt-elle ?","Quand ses blessures du tour atteignent son endurance. Les blessures s’effacent au nettoyage.","détruire endurance"],
+["Équiper","Payez le coût, en phase principale et pile vide, sur votre créature. L’équipement reste si elle part.","équipement artefact"],
+["Aura (enchanter)","S’attache à sa cible. Si celle-ci quitte le champ de bataille, l’aura va au cimetière.","enchantement"],
+["Capacité avec le symbole d’engagement","Une créature doit être là depuis le début de votre tour (sauf célérité).","activer mal invocation"],
+["Vol et portée","Une créature volante n’est bloquée que par le vol ou la portée.","bloquer"],
+["Initiative et double initiative","L’initiative frappe avant. La double initiative frappe avant et de nouveau avec les autres.","dégâts ordre"],
+["Piétinement","Après des blessures mortelles à tous les bloqueurs, le surplus va au joueur ou planeswalker attaqué.","trample"],
+["Contact mortel","Toute blessure infligée à une créature la détruit.","deathtouch"],
+["Lien de vie","Vous gagnez autant de points de vie que les blessures infligées.","soin"],
+["Vigilance, défenseur, célérité","Vigilance : attaque sans s’engager. Défenseur : n’attaque pas. Célérité : attaque dès son arrivée.","mots-clés"],
+["Indestructible","Ni les blessures ni « détruisez » ne la tuent. Sacrifice, exil ou endurance 0 fonctionnent.","sacrifier"],
+["Défense talismanique","Vos adversaires ne peuvent pas la cibler.","hexproof"],
+["Protection contre une qualité","Elle ne peut pas être bloquée, ciblée, blessée, enchantée ou équipée par ce qui a cette qualité.","couleur"],
+["Intimidation","Bloquée seulement par des créatures-artefacts ou de même couleur.","bloquer"],
+["Exil, sacrifice, défausse","Exil : mise à part, hors du jeu. Sacrifice : votre permanent va au cimetière. Défausse : de la main au cimetière.","cimetière"],
+["Début de partie et mulligan","20 points de vie, 7 cartes. Mulligan : repiochez 7, puis mettez sous la bibliothèque 1 carte par mulligan (à plusieurs, le premier est gratuit).","main pioche départ"],
+["Fin de tour","Le joueur actif défausse jusqu’à 7 cartes. Les blessures et les effets « jusqu’à la fin du tour » cessent.","nettoyage main"],
+["La carte contredit la règle","La carte l’emporte. Et un « ne peut pas » l’emporte sur un « peut ». (101.1 et 101.2)","priorité exception interdit"],
+["Pendant une résolution","Personne n’a la priorité tant que le sort ou la capacité se résout. (117.2e)","répondre effet"],
+["Capacités déclenchées simultanées","Le joueur actif met les siennes sur la pile en premier, puis les autres : celles des autres se résolvent donc avant. (405.3)","quand à chaque fois ordre pile"],
+["Vérifications automatiques","Avant toute priorité : mort des créatures, 0 point de vie, auras mal attachées. Elles n’utilisent pas la pile. (704)","mort état"],
+["Règle légendaire","Deux permanents légendaires de même nom sous votre contrôle : vous en gardez un, l’autre va au cimetière. (704.5j)","doublon légende"],
+["Planeswalker : loyauté","Une capacité par planeswalker et par tour, en phase principale, pile vide. À 0 loyauté, il va au cimetière. (606)","attaquer blessures"],
+["Jetons","Un jeton qui quitte le champ de bataille cesse d’exister. (111.7)","token mort exil renvoi"],
+["Marqueurs +1/+1 et -1/-1","Sur une même créature, ils s’annulent par paires. (122.3)","compteur"],
+["Capacités de mana","Elles n’utilisent pas la pile : on ne peut pas y répondre. (605)","terrain engager"],
+["Menace","Il faut au moins deux créatures pour la bloquer.","bloquer bloqueur menace"],
+["Garde (ward)","Si un adversaire la cible, son sort ou sa capacité est contrecarré sauf s’il paie le coût de garde.","cible protection ward"],
+["Pioche au premier tour","En duel, celui qui commence ne pioche pas. À 3 ou 4 en chacun pour soi, tout le monde pioche. (103.8)","multijoueur début"],
+["Comment perd-on ?","0 point de vie, 10 marqueurs poison, ou devoir piocher dans une bibliothèque vide. (104.3)","défaite poison gagner"],
+["Commander","40 points de vie. 21 blessures de combat d’un même commandant font perdre. (104.3j)","multijoueur général"],
+["Nettoyage : peut-on jouer ?","Non, sauf si une capacité se déclenche ou qu’une vérification automatique s’applique : les joueurs reçoivent alors la priorité. (514.3)","fin de tour défausse"]];
+const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/’/g,"'");
+function find(){
+  const w=norm($("q").value).split(" ").filter(Boolean);
+  const l=R.filter(r=>{const t=norm(r.join(" "));return w.every(x=>t.includes(x))});
+  $("list").innerHTML=l.map(r=>"<article><h2>"+r[0]+"</h2>"+r[1]+"</article>").join("")||"<article>Aucun résultat. Essayez un seul mot.</article>";
+}
+$("q").oninput=find;
+$("help").onclick=()=>{$("rules").hidden=false;find()};
+$("close").onclick=()=>{$("rules").hidden=true};
 </script>
 </body>
 </html>
